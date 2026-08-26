@@ -1,0 +1,15 @@
+{
+  "name": "خزانة الأدوية",
+  "short_name": "خزانة الأدوية",
+  "description": "جرد الأدوية والكريمات والمراهم مع تنبيهات انتهاء الصلاحية",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#2C6E63",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

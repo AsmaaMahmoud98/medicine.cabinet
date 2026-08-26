@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>خزانة الأدوية</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232C6E63%22/><text x=%2250%22 y=%2265%22 font-size=%2255%22 text-anchor=%22middle%22 fill=%22white%22>+</text></svg>">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2C6E63">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Tajawal', 'Segoe UI', sans-serif;
+    background: #FAF7F2;
+    color: #292524;
+    padding-bottom: 100px;
+  }
+  header {
+    background: #2C6E63;
+    color: #fff;
+    padding: 24px 16px 20px;
+    border-radius: 0 0 24px 24px;
+  }
+  .header-top { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .header-icon {
+    width: 36px; height: 36px; border-radius: 12px;
+    background: rgba(255,255,255,.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header p { font-size: 12px; color: #b9dcd4; margin-top: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: rgba(255,255,255,.1); border-radius: 12px; padding: 8px 4px; text-align: center; }
+  .stat .num { font-size: 18px; font-weight: 700; }
+  .stat .label { font-size: 11px; color: #b9dcd4; }
+  .stat.danger .num { color: #fecaca; }
+  .stat.warn .num { color: #fde68a; }
+
+  .search-wrap { padding: 0 16px; margin-top: -12px; }
+  .search-box {
+    background: #fff; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    border: 1px solid #e7e5e4; display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  }
+  .search-box input {
+    border: none; outline: none; flex: 1; font-size: 14px; background: transparent; font-family: inherit;
+  }
+  .search-box svg { flex-shrink: 0; color: #a8a29e; }
+  .clear-btn { border: none; background: none; color: #a8a29e; cursor: pointer; display: none; padding: 4px; }
+
+  .filters-row { display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; }
+  .filters { display: flex; gap: 8px; overflow-x: auto; flex: 1; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex-shrink: 0; font-size: 12px; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid #d6d3d1; background: #fff; color: #57534e; cursor: pointer; font-family: inherit;
+  }
+  .filter-chip.active { background: #2C6E63; color: #fff; border-color: #2C6E63; }
+  .manage-types-btn {
+    flex-shrink: 0; font-size: 12px; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid #d6d3d1; background: #fff; color: #57534e; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  .save-error {
+    margin: 12px 16px 0; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+    font-size: 12px; padding: 8px 12px; border-radius: 12px;
+  }
+
+  main { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .empty { text-align: center; padding: 60px 20px; color: #a8a29e; }
+  .empty svg { margin-bottom: 8px; }
+  .empty button { margin-top: 12px; background: none; border: none; color: #2C6E63; font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 14px; font-family: inherit; }
+
+  .card { background: #fff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-title { font-weight: 700; font-size: 15px; }
+  .type-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .qty-line { font-size: 12px; color: #78716c; margin-top: 4px; }
+  .qty-line b { color: #44403c; font-weight: 500; }
+  .notes-line { font-size: 12px; color: #a8a29e; margin-top: 4px; }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid #e7e5e4; background: #fafaf9;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; color: #78716c;
+  }
+  .icon-btn.danger { color: #dc2626; }
+  .icon-btn:disabled { color: #d6d3d1; cursor: not-allowed; }
+  .card-bottom { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f5f5f4; margin-top: 10px; padding-top: 10px; flex-wrap: wrap; gap: 6px; }
+  .date-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #78716c; }
+  .badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; display: flex; align-items: center; gap: 4px; }
+  .badge.expired { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  .badge.soon { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+  .badge.usage { background: #fafaf9; color: #a8a29e; border: 1px solid #e7e5e4; font-weight: 400; }
+
+  .fab {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #2C6E63; color: #fff; border: none; border-radius: 999px;
+    padding: 13px 22px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(44,110,99,.35); cursor: pointer; font-family: inherit;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none;
+    align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: #FAF7F2; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0;
+    padding: 20px; max-height: 90vh; overflow-y: auto;
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .sheet-head h2 { font-size: 16px; font-weight: 700; }
+  .sheet-head button { background: none; border: none; color: #a8a29e; cursor: pointer; }
+
+  .field { margin-bottom: 12px; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .field label { font-size: 12px; color: #78716c; }
+  .manage-link { font-size: 11px; color: #2C6E63; font-weight: 700; background: none; border: none; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid #d6d3d1; border-radius: 12px; padding: 10px 12px;
+    font-size: 14px; background: #fff; font-family: inherit; outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: #2C6E63; }
+  .field textarea { resize: none; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chip-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip-option {
+    font-size: 12px; padding: 7px 14px; border-radius: 999px; border: 1px solid #d6d3d1;
+    background: #fff; color: #57534e; cursor: pointer; font-family: inherit;
+  }
+  .chip-option.active { background: #2C6E63; color: #fff; border-color: #2C6E63; }
+  .usage-option { flex: 1; text-align: center; border-radius: 12px; padding: 9px 8px; }
+
+  .form-error { font-size: 12px; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+  .submit-btn { width: 100%; background: #2C6E63; color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+  .type-row { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .type-row input { flex: 1; border: 1px solid #d6d3d1; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-family: inherit; outline: none; }
+  .type-row input:focus { border-color: #2C6E63; }
+  .type-pill { flex: 1; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid; width: fit-content; }
+  .type-small-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid #e7e5e4; background: #fafaf9; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #78716c; flex-shrink: 0; }
+  .type-small-btn.confirm { background: #2C6E63; color: #fff; border-color: #2C6E63; }
+  .type-small-btn.danger { color: #dc2626; }
+  .add-type-row { display: flex; gap: 8px; margin-top: 4px; }
+  .add-type-row input { flex: 1; border: 1px solid #d6d3d1; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; outline: none; }
+  .add-type-row input:focus { border-color: #2C6E63; }
+  .add-type-btn { background: #2C6E63; color: #fff; border: none; border-radius: 12px; padding: 0 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .types-hint { font-size: 11px; color: #a8a29e; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-icon">💊</div>
+    <div>
+      <h1>خزانة الأدوية</h1>
+      <p>جرد أدويتك وكريماتك ومراهمك</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num" id="stat-total">0</div><div class="label">إجمالي الأصناف</div></div>
+    <div class="stat danger"><div class="num" id="stat-expired">0</div><div class="label">منتهي الصلاحية</div></div>
+    <div class="stat warn"><div class="num" id="stat-soon">0</div><div class="label">قريب الانتهاء</div></div>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="search-input" placeholder="ابحث عن دواء...">
+    <button class="clear-btn" id="clear-search">✕</button>
+  </div>
+</div>
+
+<div class="filters-row">
+  <div class="filters" id="filters"></div>
+  <button class="manage-types-btn" id="manage-types-btn">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+    الأنواع
+  </button>
+</div>
+<div class="save-error" id="save-error" style="display:none;"></div>
+
+<main id="list"></main>
+
+<button class="fab" id="add-btn">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  إضافة دواء
+</button>
+
+<!-- Add/edit item sheet -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="sheet-title">إضافة دواء جديد</h2>
+      <button id="close-sheet">✕</button>
+    </div>
+    <form id="item-form">
+      <div class="field">
+        <label>اسم الدواء</label>
+        <input id="f-name" placeholder="مثال: بنادول">
+      </div>
+      <div class="field">
+        <div class="field-head">
+          <label>النوع</label>
+          <button type="button" class="manage-link" id="open-types-from-form">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            إدارة الأنواع
+          </button>
+        </div>
+        <div class="chip-group" id="type-group"></div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>الكمية</label>
+          <input id="f-qty" type="number" min="0" value="1">
+        </div>
+        <div class="field">
+          <label>الوحدة</label>
+          <select id="f-unit"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>تاريخ انتهاء الصلاحية</label>
+        <input id="f-expiry" type="date">
+      </div>
+      <div class="field">
+        <label>معدل الاستخدام</label>
+        <div class="chip-group" id="usage-group"></div>
+      </div>
+      <div class="field">
+        <label>ملاحظات (اختياري)</label>
+        <textarea id="f-notes" rows="2" placeholder="مثال: يُستخدم عند الحمى"></textarea>
+      </div>
+      <div class="form-error" id="form-error" style="display:none;"></div>
+      <button type="submit" class="submit-btn" id="submit-btn">إضافة إلى الخزانة</button>
+    </form>
+  </div>
+</div>
+
+<!-- Manage types sheet -->
+<div class="overlay" id="types-overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>إدارة أنواع الأدوية</h2>
+      <button id="close-types-sheet">✕</button>
+    </div>
+    <div id="types-list"></div>
+    <div class="add-type-row">
+      <input id="new-type-input" placeholder="نوع جديد، مثل: قطرة عين">
+      <button class="add-type-btn" id="add-type-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        إضافة
+      </button>
+    </div>
+    <div class="form-error" id="type-error" style="display:none; margin-top:10px;"></div>
+    <p class="types-hint">حذف نوع معين ينقل كل الأدوية المسجّلة تحته إلى نوع "أخرى" تلقائيًا.</p>
+  </div>
+</div>
+
+<script>
+const UNITS = ["علبة", "شريط", "حبة", "أنبوبة"];
+const DEFAULT_TYPES = ["دواء", "شراب", "كريم", "مرهم", "فوار", "أخرى"];
+const UNDELETABLE_TYPE = "أخرى";
+const USAGE = [{key:"frequent", label:"يُستخدم بكثرة"}, {key:"reserve", label:"يُحفظ لوقت لاحق"}];
+const STORAGE_KEY_ITEMS = "medicine-cabinet-items";
+const STORAGE_KEY_TYPES = "medicine-cabinet-types";
+
+const TYPE_PALETTE = [
+  { bg: "#E1F5EE", text: "#085041", border: "#9FE1CB" },
+  { bg: "#FAEEDA", text: "#633806", border: "#FAC775" },
+  { bg: "#FAECE7", text: "#712B13", border: "#F0997B" },
+  { bg: "#E6F1FB", text: "#0C447C", border: "#85B7EB" },
+  { bg: "#EEEDFE", text: "#26215C", border: "#AFA9EC" },
+  { bg: "#FBEAF0", text: "#4B1528", border: "#ED93B1" },
+];
+const GRAY_STYLE = { bg: "#F1EFE8", text: "#444441", border: "#D3D1C7" };
+
+let items = [];
+let types = [];
+let query = "";
+let filter = "all";
+let editingId = null;
+let formType = "";
+let formUsage = "frequent";
+let editingType = null;
+
+function getTypeStyle(typeName) {
+  if (!typeName || typeName === UNDELETABLE_TYPE || types.indexOf(typeName) === -1) return GRAY_STYLE;
+  const others = types.filter(t => t !== UNDELETABLE_TYPE);
+  const idx = others.indexOf(typeName);
+  if (idx === -1) return GRAY_STYLE;
+  return TYPE_PALETTE[idx % TYPE_PALETTE.length];
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_ITEMS);
+    items = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    items = [];
+    showSaveError("تعذر تحميل البيانات المحفوظة.");
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_TYPES);
+    types = raw ? JSON.parse(raw) : DEFAULT_TYPES.slice();
+    if (!Array.isArray(types) || types.length === 0) types = DEFAULT_TYPES.slice();
+    if (types.indexOf(UNDELETABLE_TYPE) === -1) types.push(UNDELETABLE_TYPE);
+  } catch (e) {
+    types = DEFAULT_TYPES.slice();
+  }
+}
+
+function saveItems() {
+  try {
+    localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+    hideSaveError();
+  } catch (e) {
+    showSaveError("تعذر حفظ البيانات. المساحة التخزينية ممتلئة أو غير متاحة.");
+  }
+}
+
+function saveTypes() {
+  try {
+    localStorage.setItem(STORAGE_KEY_TYPES, JSON.stringify(types));
+    hideSaveError();
+  } catch (e) {
+    showSaveError("تعذر حفظ الأنواع. حاول مرة أخرى.");
+  }
+}
+
+function showSaveError(msg) {
+  const el = document.getElementById("save-error");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+function hideSaveError() {
+  document.getElementById("save-error").style.display = "none";
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  return Math.round((d - today) / 86400000);
+}
+
+function expiryStatus(dateStr) {
+  const days = daysUntil(dateStr);
+  if (days === null) return { key: "none", days };
+  if (days < 0) return { key: "expired", days };
+  if (days <= 60) return { key: "soon", days };
+  return { key: "ok", days };
+}
+
+function formatArabicDate(dateStr) {
+  if (!dateStr) return "—";
+  try {
+    return new Date(dateStr).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+  } catch { return dateStr; }
+}
+
+function renderFilters() {
+  const expiredCount = items.filter(it => expiryStatus(it.expiryDate).key === "expired").length;
+  const soonCount = items.filter(it => expiryStatus(it.expiryDate).key === "soon").length;
+  const filters = [
+    { key: "all", label: "الكل" },
+    { key: "expired", label: `منتهي (${expiredCount})` },
+    { key: "soon", label: `قريب الانتهاء (${soonCount})` },
+    { key: "frequent", label: "يُستخدم بكثرة" },
+    { key: "reserve", label: "محفوظ لوقت لاحق" },
+  ];
+  const wrap = document.getElementById("filters");
+  wrap.innerHTML = "";
+  filters.forEach(f => {
+    const btn = document.createElement("button");
+    btn.className = "filter-chip" + (filter === f.key ? " active" : "");
+    btn.textContent = f.label;
+    btn.onclick = () => { filter = f.key; renderAll(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderStats() {
+  document.getElementById("stat-total").textContent = items.length;
+  document.getElementById("stat-expired").textContent = items.filter(it => expiryStatus(it.expiryDate).key === "expired").length;
+  document.getElementById("stat-soon").textContent = items.filter(it => expiryStatus(it.expiryDate).key === "soon").length;
+}
+
+function getFiltered() {
+  let list = items;
+  if (query.trim()) list = list.filter(it => it.name.includes(query.trim()));
+  if (filter === "expired") list = list.filter(it => expiryStatus(it.expiryDate).key === "expired");
+  else if (filter === "soon") list = list.filter(it => expiryStatus(it.expiryDate).key === "soon");
+  else if (filter === "frequent") list = list.filter(it => it.usage === "frequent");
+  else if (filter === "reserve") list = list.filter(it => it.usage === "reserve");
+  return [...list].sort((a, b) => {
+    const da = a.expiryDate ? new Date(a.expiryDate).getTime() : Infinity;
+    const db = b.expiryDate ? new Date(b.expiryDate).getTime() : Infinity;
+    return da - db;
+  });
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  const filtered = getFiltered();
+  list.innerHTML = "";
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    if (items.length === 0) {
+      empty.innerHTML = `<div>لا توجد أدوية مسجّلة بعد</div><button id="empty-add">أضف أول دواء</button>`;
+    } else {
+      empty.innerHTML = `<div>لا توجد نتائج مطابقة</div>`;
+    }
+    list.appendChild(empty);
+    const emptyAdd = document.getElementById("empty-add");
+    if (emptyAdd) emptyAdd.onclick = openAddForm;
+    return;
+  }
+
+  filtered.forEach(it => {
+    const status = expiryStatus(it.expiryDate);
+    const style = getTypeStyle(it.type);
+    const usageLabel = USAGE.find(u => u.key === it.usage)?.label || "";
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-top">
+        <div style="min-width:0;">
+          <div class="card-title-row">
+            <span class="card-title"></span>
+            <span class="type-badge" style="background:${style.bg};color:${style.text};border-color:${style.border}"></span>
+          </div>
+          <div class="qty-line">الكمية: <b>${it.quantity} ${it.unit}</b></div>
+          ${it.notes ? `<div class="notes-line"></div>` : ""}
+        </div>
+        <div class="card-actions">
+          <button class="icon-btn edit-btn" title="تعديل">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn danger del-btn" title="حذف">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="card-bottom">
+        <div class="date-line">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span></span>
+        </div>
+        <div class="badges">
+          ${status.key === "expired" ? `<span class="badge expired">⚠ منتهي الصلاحية</span>` : ""}
+          ${status.key === "soon" ? `<span class="badge soon">⚠ باقي ${status.days} يوم</span>` : ""}
+          <span class="badge usage">${usageLabel}</span>
+        </div>
+      </div>
+    `;
+    card.querySelector(".card-title").textContent = it.name;
+    card.querySelector(".type-badge").textContent = it.type;
+    if (it.notes) card.querySelector(".notes-line").textContent = it.notes;
+    card.querySelector(".date-line span").textContent = formatArabicDate(it.expiryDate);
+    card.querySelector(".edit-btn").onclick = () => openEditForm(it.id);
+    card.querySelector(".del-btn").onclick = () => deleteItem(it.id);
+    list.appendChild(card);
+  });
+}
+
+function renderAll() {
+  renderFilters();
+  renderStats();
+  renderList();
+}
+
+function buildChipGroup(containerId, options, activeKey, onSelect, labelKey) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = "";
+  options.forEach(opt => {
+    const key = labelKey ? opt.key : opt;
+    const label = labelKey ? opt.label : opt;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip-option" + (containerId === "usage-group" ? " usage-option" : "") + (key === activeKey ? " active" : "");
+    btn.textContent = label;
+    if (containerId === "type-group" && key !== activeKey) {
+      const style = getTypeStyle(key);
+      btn.style.background = style.bg;
+      btn.style.color = style.text;
+      btn.style.borderColor = style.border;
+    }
+    btn.onclick = () => onSelect(key);
+    el.appendChild(btn);
+  });
+}
+
+function refreshFormChips() {
+  buildChipGroup("type-group", types, formType, (k) => { formType = k; refreshFormChips(); });
+  buildChipGroup("usage-group", USAGE, formUsage, (k) => { formUsage = k; refreshFormChips(); }, true);
+}
+
+function populateUnitSelect() {
+  const sel = document.getElementById("f-unit");
+  sel.innerHTML = "";
+  UNITS.forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u; opt.textContent = u;
+    sel.appendChild(opt);
+  });
+}
+
+function openAddForm() {
+  editingId = null;
+  formType = types[0];
+  formUsage = "frequent";
+  document.getElementById("sheet-title").textContent = "إضافة دواء جديد";
+  document.getElementById("submit-btn").textContent = "إضافة إلى الخزانة";
+  document.getElementById("f-name").value = "";
+  document.getElementById("f-qty").value = "1";
+  document.getElementById("f-unit").value = UNITS[0];
+  document.getElementById("f-expiry").value = "";
+  document.getElementById("f-notes").value = "";
+  document.getElementById("form-error").style.display = "none";
+  refreshFormChips();
+  document.getElementById("overlay").classList.add("open");
+}
+
+function openEditForm(id) {
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  editingId = id;
+  formType = it.type;
+  formUsage = it.usage;
+  document.getElementById("sheet-title").textContent = "تعديل الدواء";
+  document.getElementById("submit-btn").textContent = "حفظ التعديلات";
+  document.getElementById("f-name").value = it.name;
+  document.getElementById("f-qty").value = it.quantity;
+  document.getElementById("f-unit").value = it.unit;
+  document.getElementById("f-expiry").value = it.expiryDate || "";
+  document.getElementById("f-notes").value = it.notes || "";
+  document.getElementById("form-error").style.display = "none";
+  refreshFormChips();
+  document.getElementById("overlay").classList.add("open");
+}
+
+function closeForm() {
+  document.getElementById("overlay").classList.remove("open");
+}
+
+function deleteItem(id) {
+  items = items.filter(it => it.id !== id);
+  saveItems();
+  renderAll();
+}
+
+function showFormError(msg) {
+  const el = document.getElementById("form-error");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+document.getElementById("item-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = document.getElementById("f-name").value.trim();
+  const qtyRaw = document.getElementById("f-qty").value;
+  const qty = Number(qtyRaw);
+  if (!name) { showFormError("أدخل اسم الدواء أولاً."); return; }
+  if (qtyRaw === "" || isNaN(qty) || qty < 0) { showFormError("أدخل كمية صحيحة."); return; }
+
+  const record = {
+    id: editingId || String(Date.now()),
+    name,
+    type: formType,
+    quantity: qty,
+    unit: document.getElementById("f-unit").value,
+    expiryDate: document.getElementById("f-expiry").value,
+    usage: formUsage,
+    notes: document.getElementById("f-notes").value.trim(),
+  };
+
+  if (editingId) {
+    items = items.map(it => it.id === editingId ? record : it);
+  } else {
+    items = [record, ...items];
+  }
+  saveItems();
+  closeForm();
+  renderAll();
+});
+
+document.getElementById("add-btn").onclick = openAddForm;
+document.getElementById("close-sheet").onclick = closeForm;
+document.getElementById("overlay").addEventListener("click", (e) => {
+  if (e.target.id === "overlay") closeForm();
+});
+
+/* ---- Manage types ---- */
+
+function showTypeError(msg) {
+  const el = document.getElementById("type-error");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+function hideTypeError() {
+  document.getElementById("type-error").style.display = "none";
+}
+
+function openTypesManager() {
+  editingType = null;
+  document.getElementById("new-type-input").value = "";
+  hideTypeError();
+  renderTypesList();
+  document.getElementById("types-overlay").classList.add("open");
+}
+
+function closeTypesManager() {
+  document.getElementById("types-overlay").classList.remove("open");
+  refreshFormChips();
+}
+
+function renderTypesList() {
+  const wrap = document.getElementById("types-list");
+  wrap.innerHTML = "";
+  types.forEach((t) => {
+    const row = document.createElement("div");
+    row.className = "type-row";
+    if (editingType === t) {
+      row.innerHTML = `
+        <input value="" id="edit-type-input">
+        <button class="type-small-btn confirm" id="confirm-edit-type">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button class="type-small-btn" id="cancel-edit-type">✕</button>
+      `;
+      wrap.appendChild(row);
+      const input = row.querySelector("#edit-type-input");
+      input.value = t;
+      input.focus();
+      row.querySelector("#confirm-edit-type").onclick = () => saveEditType(t, input.value);
+      row.querySelector("#cancel-edit-type").onclick = () => { editingType = null; renderTypesList(); };
+    } else {
+      const style = getTypeStyle(t);
+      const isLocked = t === UNDELETABLE_TYPE;
+      row.innerHTML = `
+        <span class="type-pill" style="background:${style.bg};color:${style.text};border-color:${style.border}"></span>
+        <button class="type-small-btn edit-type-btn" title="تعديل">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="type-small-btn danger del-type-btn" title="حذف" ${isLocked ? "disabled" : ""}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      `;
+      row.querySelector(".type-pill").textContent = t;
+      row.querySelector(".edit-type-btn").onclick = () => { editingType = t; renderTypesList(); };
+      const delBtn = row.querySelector(".del-type-btn");
+      if (!isLocked) delBtn.onclick = () => deleteType(t);
+      wrap.appendChild(row);
+    }
+  });
+}
+
+function addType() {
+  const input = document.getElementById("new-type-input");
+  const name = input.value.trim();
+  hideTypeError();
+  if (!name) { showTypeError("أدخل اسم النوع أولاً."); return; }
+  if (types.includes(name)) { showTypeError("هذا النوع موجود بالفعل."); return; }
+  types = [...types.filter(t => t !== UNDELETABLE_TYPE), name, UNDELETABLE_TYPE];
+  saveTypes();
+  input.value = "";
+  renderTypesList();
+}
+
+function saveEditType(oldName, newValue) {
+  const newName = newValue.trim();
+  hideTypeError();
+  if (!newName) { showTypeError("اسم النوع لا يمكن أن يكون فارغًا."); return; }
+  if (newName !== oldName && types.includes(newName)) { showTypeError("هذا الاسم مستخدم لنوع آخر بالفعل."); return; }
+  types = types.map(t => t === oldName ? newName : t);
+  items = items.map(it => it.type === oldName ? { ...it, type: newName } : it);
+  saveTypes();
+  saveItems();
+  editingType = null;
+  renderTypesList();
+  renderList();
+}
+
+function deleteType(name) {
+  hideTypeError();
+  if (name === UNDELETABLE_TYPE) { showTypeError('لا يمكن حذف نوع "أخرى" لأنه التصنيف الافتراضي.'); return; }
+  types = types.filter(t => t !== name);
+  items = items.map(it => it.type === name ? { ...it, type: UNDELETABLE_TYPE } : it);
+  saveTypes();
+  saveItems();
+  renderTypesList();
+  renderList();
+}
+
+document.getElementById("manage-types-btn").onclick = openTypesManager;
+document.getElementById("open-types-from-form").onclick = openTypesManager;
+document.getElementById("close-types-sheet").onclick = closeTypesManager;
+document.getElementById("add-type-btn").onclick = addType;
+document.getElementById("new-type-input").addEventListener("keydown", (e) => { if (e.key === "Enter") addType(); });
+document.getElementById("types-overlay").addEventListener("click", (e) => {
+  if (e.target.id === "types-overlay") closeTypesManager();
+});
+
+/* ---- Search ---- */
+
+const searchInput = document.getElementById("search-input");
+const clearBtn = document.getElementById("clear-search");
+searchInput.addEventListener("input", () => {
+  query = searchInput.value;
+  clearBtn.style.display = query ? "block" : "none";
+  renderList();
+});
+clearBtn.onclick = () => {
+  searchInput.value = "";
+  query = "";
+  clearBtn.style.display = "none";
+  renderList();
+};
+
+populateUnitSelect();
+load();
+renderAll();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
